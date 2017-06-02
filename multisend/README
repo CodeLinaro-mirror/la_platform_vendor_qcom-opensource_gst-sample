@@ -1,0 +1,18 @@
+# User Guide for GStreamer Test Application
+----
+## How to build
+```
+cd ${project_root}/poky/build
+bitbake gst-multisend
+```
+## How to use
+1. Prepare test tool and config files
+- Push test tool `${project_root}/poky/build/tmp-glibc/work/aarch64-poky-linux/gst-multisend/1.0-r1/image/usr/bin/multisend` to `/home/root`
+- Push bitrate file to `/home/root`
+- Also you can try your customized bitrate files.
+
+2. On target shell, run below commands:
+```
+cd /home/root
+./multisend
+```
