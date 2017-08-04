@@ -1,0 +1,10 @@
+WHAT IT IS
+----------
+libgstbsutils is an extended module for open source module to use qtiutls
+functions.
+
+HOW TO USE IT
+-------------
+Include the <gst/qtiutils/gstqtiutils> header file and dynamically link
+the underlying lib, i.e. libgstqtiutils-1.0.so, with
+"-lgstqtiutils-@GST_API_VERSION@"
