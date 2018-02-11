@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2017, The Linux Foundation. All rights reserved.
+ * Copyright (c) 2017,2018 The Linux Foundation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are
@@ -32,11 +32,21 @@
 #define __GST_QTIBUF_H__
 
 #include <gst/gst.h>
+#include <gst/video/video.h>
 
 G_BEGIN_DECLS
 
 GstAllocator * gst_qtibuf_allocator_new (guint * alloc_flags);
 
+/* it's only valid when this utils is configured as ion.
+ * @data: the va address
+ * @fd: the fd represents the memory
+ * @size: the size of the memory
+ * @offset: the offset of the memory
+ * @maxsize: the maxsize of the memory
+ * @user_data: user_data for notification
+ * @notify: notify callback for memory free
+ */
 GstMemory * gst_qtibuf_memory_new (GstMemoryFlags flags, gpointer data,
     gint fd, gsize size, gsize offset, gsize maxsize, gpointer user_data,
     GDestroyNotify notify);
@@ -44,9 +54,60 @@ GstMemory * gst_qtibuf_memory_new (GstMemoryFlags flags, gpointer data,
 gboolean gst_is_qti_allocator (GstAllocator * alloc);
 gboolean gst_is_qti_memory (GstMemory * mem);
 gboolean gst_qtibuf_memory_get_infos (GstMemory *mem, gint *fd, gsize *size,
-    gsize *offset, gsize *maxsize, gpointer *data);
-void gst_qtibuf_memory_set_pool (GstMemory * mem, GstBufferPool *pool);
-GstBufferPool * gst_qtibuf_memory_get_pool (GstMemory * mem);
+    gsize *offset, gsize *maxsize, gpointer *data, gint *meta_fd);
+
+/** the following apis were designed for the component which wants
+ * to use this kind of allocator for buffer allocation rather than
+ * get a buffer from buffer pool, e.g. gst_qtibuf_allocator_alloc,
+ * gst_buffer_new_allocate, when the backend of utils was configured
+ * as gbm. So the apis only have impact on gbm backend, that is only
+ * video buffer allocation is supported by gbm-backend allocator.
+ *
+ * If component doesn't use it for buffer allocation, these can be
+ * ignored.
+ *
+ * !!!!!! NOTE: 1, any component must follow below steps to use
+ * the allocator, lock->config->allocate->unlock, to ensure
+ * it works as expected, otherwise the behavior is undefined.
+ * 2, allocator with gbm backend cannot work with other pool,
+ * e.g. videopool, properly.
+ *
+ * example:
+ *
+ * gsize size;
+ * GstVideoAlignment align;
+ * GstVideoInfo info;
+ * gpointer owner = (gpointer) component;
+ * GstAllocator *alloc = gst_qti_allocator_new (NULL);
+ * GstClockTime timeout = 2 * GST_SECOND;
+ *
+ * gst_video_info_from_caps (&info, caps);
+ * size = gst_qtibuf_allocator_query_layout (alloc,
+ * GST_VIDEO_FORMAT_NV12, 1280, 720, FALSE, &align);
+ *
+ * if (!size) {
+ *   GST_WARNING ("query failed");
+ *   return ;
+ * }
+ *
+ * gst_qtibuf_allocator_lock (alloc, owner,
+ *    GST_VIDEO_FORMAT_NV12, 1280, 720, FALSE);
+ * gst_buffer_new_allocate (alloc, size, NULL);
+ * gst_qtibuf_allocator_unlock (alloc, owner);
+ *
+ * gst_video_info_align (&info, &align);
+ *
+ */
+gsize gst_qtibuf_allocator_query_layout (GstVideoFormat format,
+    guint width, guint height, gboolean ubwc, GstVideoAlignment *align);
+void gst_qtibuf_allocator_lock (GstAllocator *alloc, gpointer owner,
+    GstVideoFormat format, guint width, guint height, gboolean ubwc);
+/* only the owner of the lock can unlock the allocator */
+void gst_qtibuf_allocator_unlock (GstAllocator *alloc, gpointer owner);
+/** only flags of params was supported */
+GstMemory * gst_qtibuf_allocator_alloc (GstAllocator *alloc,
+    gsize size, GstAllocationParams *params);
+
 
 G_END_DECLS
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2017, The Linux Foundation. All rights reserved.
+ * Copyright (c) 2017,2018 The Linux Foundation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are
@@ -112,6 +112,9 @@ GstBufferPool *   gst_qti_video_buffer_pool_new           (void);
  * if the query from upstream doesn't need a pool, then this function shall
  * do nothing, and returns TRUE if query and ppool are valid.
  *
+ * !!!!!! NOTE:
+ * 1, in_align will be ignored if gbm was configured for this utils;
+ *
  * Returns: FALSE if any fails occurs otherwise TRUE will be returned. If false
  *          was returned, please check if the *ppool is NULL or not, if not,
  *          use gst_object_unref() to unref the pool after usage.
@@ -138,6 +141,11 @@ gboolean          gst_qti_video_pool_propose_allocation (GstBufferPool **ppool,
  *
  * a optional decide_allocation for upstream element, while it
  * can be implemented by upstream element itself.
+ *
+ * !!!!!! NOTE (for gbm was configured for this utils):
+ * 1, in_align will be ignored
+ * 2, input non-NULL pool will be unreffered, new qtivideopool will
+ * be created and returned via pool parameter
  *
  * Returns: FALSE if any fails occurs otherwise TRUE will be returned
  */
